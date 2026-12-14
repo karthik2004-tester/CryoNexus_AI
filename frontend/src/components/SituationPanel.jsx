@@ -2,14 +2,13 @@ import { useState } from "react";
 import {
   ArrowRight,
   MapPin,
-  Mic,
   Package,
   Sparkles,
   Thermometer,
   Truck,
-  Volume2,
 } from "lucide-react";
 import { samplePresets } from "../data/mockData";
+import VoiceDictationControl from "./VoiceDictationControl";
 
 export default function SituationPanel({
   t,
@@ -20,16 +19,17 @@ export default function SituationPanel({
   sourceDistricts,
   sourceTaluks,
   destinationTaluks,
-  startVoiceInput,
-  stopVoiceInput,
-  isListening,
   startAnalysis,
   saveShipment,
   onShowToast,
+  onFormChange,
+  onVoiceLanguageChange,
 }) {
   const [selectedPreset, setSelectedPreset] = useState("");
+  const [voiceProcessing, setVoiceProcessing] = useState(false);
 
   const handleApplyPreset = (preset) => {
+    onFormChange?.();
     setForm(preset.form);
     const label = t[preset.key] || preset.name;
     setSelectedPreset(preset.id);
@@ -155,7 +155,7 @@ export default function SituationPanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                {t.requiredTemp} (°C) *
+                {t.requiredTemp} (°C)
               </label>
               <input
                 type="number"
@@ -169,7 +169,7 @@ export default function SituationPanel({
 
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                {t.currentTemp} (°C) *
+                {t.currentTemp} (°C)
               </label>
               <input
                 type="number"
@@ -340,27 +340,21 @@ export default function SituationPanel({
               <span>{t.sec4Title}</span>
             </label>
 
-            <button
-              type="button"
-              onClick={() => startVoiceInput("disruption")}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                isListening
-                  ? "bg-rose-600 text-white animate-pulse"
-                  : "bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
-              }`}
-            >
-              {isListening ? (
-                <>
-                  <Volume2 className="w-3.5 h-3.5 animate-bounce" />
-                  <span>{t.listening}</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>{t.voice}</span>
-                </>
-              )}
-            </button>
+            <VoiceDictationControl
+              voiceLabel={t.voice}
+              onStatusChange={setVoiceProcessing}
+              onTranscription={({ text, detectedLanguage, requestedLanguage }) => {
+                setForm((previous) => ({
+                  ...previous,
+                  disruption: previous.disruption?.trim()
+                    ? `${previous.disruption.trim()}\n${text}`
+                    : text,
+                }));
+                onVoiceLanguageChange?.(
+                  requestedLanguage || detectedLanguage || null
+                );
+              }}
+            />
           </div>
 
           <textarea
@@ -377,6 +371,7 @@ export default function SituationPanel({
           <button
             type="button"
             onClick={saveShipment}
+            disabled={voiceProcessing}
             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm shadow-md transition-all cursor-pointer"
           >
           <span>Save Shipment</span>
@@ -384,6 +379,7 @@ export default function SituationPanel({
           <button
             type="button"
             onClick={startAnalysis}
+            disabled={voiceProcessing}
             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-blue-500/30 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />

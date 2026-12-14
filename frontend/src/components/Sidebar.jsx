@@ -75,6 +75,15 @@ export default function Sidebar({
       label: t.history,
       icon: Clock3,
     },
+        ...(currentUser
+      ? [
+          {
+            id: "ai_assistant",
+            label: "AI Assistant",
+            icon: Sparkles,
+          },
+        ]
+      : []),
   ];
 
   const handleSelect = (id) => {

@@ -201,7 +201,7 @@ const calculatedRiskScore = hasResult
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Actual backend recovery risk score (0–100)
+                Simulated backend risk score (0–100)
               </p>
             </div>
 

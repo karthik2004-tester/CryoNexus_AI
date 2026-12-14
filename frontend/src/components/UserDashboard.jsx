@@ -581,6 +581,8 @@ export default function UserDashboard({
   language,
   currentUser,
   operator,
+  decision,
+  form,
   onSelectShipment,
   onShipmentDataLoaded,
   onCallDriver,
@@ -616,6 +618,12 @@ useEffect(() => {
           category: shipment.product_category || "General",
           source: shipment.origin_location || "Not provided",
           destination: shipment.destination_location || "Not provided",
+          originDistrict: shipment.origin_district || "",
+          originTaluk: shipment.origin_taluk || "",
+          originLocation: shipment.origin_location || "",
+          destinationDistrict: shipment.destination_district || "",
+          destinationTaluk: shipment.destination_taluk || "",
+          destinationLocation: shipment.destination_location || "",
           temp: shipment.current_temp_c,
           targetTemp: shipment.required_temp_c,
           temperatureStatus,
@@ -623,6 +631,7 @@ useEffect(() => {
           fuel: shipment.fuel_level_percent ?? "",
           delay: shipment.estimated_delay_hours ?? "",
           refrigeration: shipment.refrigeration_status || "",
+          disruption: shipment.disruption_description || "",
           driver: shipment.driver_name || "Unassigned",
           phone: "",
           vehicleId: shipment.vehicle_id || "Unassigned",
@@ -640,9 +649,7 @@ useEffect(() => {
 
       setAssignedShipments(dashboardShipments);
 
-      if (dashboardShipments.length > 0) {
-        onShipmentDataLoaded?.(dashboardShipments[0]);
-      }
+      
 
       setShipmentLoadError("");
 
@@ -941,6 +948,18 @@ useEffect(() => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {assignedShipments.map((s) => {
             const isWarning = s.status === "warning";
+            const isActiveEmergencyShipment =
+  s.id === form?.shipmentId;
+
+const displayedDelay = isActiveEmergencyShipment &&
+  decision?.reportedTotalDelayHours != null
+    ? decision.reportedTotalDelayHours
+    : s.delay;
+
+const displayedFuel = isActiveEmergencyShipment &&
+  decision?.reportedFuelPercent != null
+    ? decision.reportedFuelPercent
+    : s.fuel;
             const isTempCritical = s.temperatureStatus === "critical";
 const isTempWarning = s.temperatureStatus === "warning";
 
@@ -1060,9 +1079,11 @@ const temperatureStatusLabel = isTempCritical
   <span>
     Route Delay:{" "}
     <strong className="text-slate-800 dark:text-slate-200">
-      {s.delay === null || s.delay === undefined || s.delay === ""
-        ? "Not recorded"
-        : `${s.delay} hrs`}
+      {displayedDelay === null ||
+ displayedDelay === undefined ||
+ displayedDelay === ""
+  ? "Not recorded"
+  : `${displayedDelay} hrs`}
     </strong>
   </span>
 </div>

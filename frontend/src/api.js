@@ -51,6 +51,18 @@ export async function getShipmentEta(shipmentCode) {
   return response.data;
 }
 
+export async function optimizeRecoveryDepot(
+  shipmentCode,
+  depotRequired = false
+) {
+  const response = await api.get(
+    `/shipments/${encodeURIComponent(shipmentCode)}/optimize-depot`,
+    { params: { depot_required: depotRequired } }
+  );
+
+  return response.data;
+}
+
 
 export async function getDepots() {
   const response = await api.get("/depots");
@@ -246,33 +258,89 @@ export async function reportShipmentIncident(shipmentCode, incidentData) {
 }
 
 
+
 export async function analyzeShipmentRecovery(
   shipmentCode,
   recoveryData
 ) {
-  
   const response = await api.post(
     `/shipments/${encodeURIComponent(shipmentCode)}/analyze-recovery`,
     {
       shipment_code: shipmentCode,
       disruption_type: recoveryData.disruption_type,
       disruption_description: recoveryData.disruption_description,
+      language: recoveryData.language || "en",
+      analysis_mode: recoveryData.analysis_mode || "emergency",
+      allow_unsaved_analysis: recoveryData.allow_unsaved_analysis || false,
+      product: recoveryData.product ?? null,
+      product_category: recoveryData.product_category ?? null,
+      vehicle_id: recoveryData.vehicle_id ?? null,
+      driver_name: recoveryData.driver_name ?? null,
+      quantity_kg:
+        recoveryData.quantity_kg == null
+          ? null
+          : Number(recoveryData.quantity_kg),
+      origin_district: recoveryData.origin_district ?? null,
+      origin_taluk: recoveryData.origin_taluk ?? null,
+      origin_location: recoveryData.origin_location ?? null,
+      destination_district: recoveryData.destination_district ?? null,
+      destination_taluk: recoveryData.destination_taluk ?? null,
+      destination_location: recoveryData.destination_location ?? null,
+
       additional_delay_hours: Number(
         recoveryData.additional_delay_hours ?? 0
       ),
+
       simulated_battery_percent:
         recoveryData.simulated_battery_percent == null
           ? null
           : Number(recoveryData.simulated_battery_percent),
+
       simulated_temperature_c:
-      recoveryData.simulated_temperature_c == null
-    ? null
-    : Number(recoveryData.simulated_temperature_c),
+        recoveryData.simulated_temperature_c == null
+          ? null
+          : Number(recoveryData.simulated_temperature_c),
+
+      simulated_required_temp_c:
+        recoveryData.simulated_required_temp_c == null
+          ? null
+          : Number(recoveryData.simulated_required_temp_c),
+
+      simulated_fuel_percent:
+        recoveryData.simulated_fuel_percent == null
+          ? null
+          : Number(recoveryData.simulated_fuel_percent),
+
+      simulated_refrigeration_status:
+        recoveryData.simulated_refrigeration_status ?? null,
+
+      simulated_delay_hours:
+        recoveryData.simulated_delay_hours == null
+          ? null
+          : Number(recoveryData.simulated_delay_hours),
     }
   );
 
   return response.data;
 }
+
+
+export async function recalculateShipmentRoute(
+  shipmentCode,
+  blockedRoadStart,
+  blockedRoadEnd
+) {
+  const response = await api.post(
+    `/shipments/${encodeURIComponent(shipmentCode)}/recalculate-route`,
+    {
+      blocked_road_start: blockedRoadStart,
+      blocked_road_end: blockedRoadEnd,
+    }
+  );
+
+  return response.data;
+}
+
 
 export async function approveRecoveryPlan(
   shipmentCode,
@@ -289,6 +357,10 @@ export async function approveRecoveryPlan(
 
   return response.data;
 }
+
+
+
+
 
 export async function getRecoveryApproval(shipmentCode) {
   const response = await api.get(
@@ -329,4 +401,25 @@ export async function getDecisionHistory() {
     time: new Date(item.created_at).toLocaleString(),
     createdAt: item.created_at,
   }));
+}
+
+export async function transcribeVoice(audioBlob, language = "auto") {
+  const response = await api.post("/voice/transcribe", audioBlob, {
+    params: { language },
+    headers: {
+      "Content-Type": audioBlob.type || "audio/webm",
+    },
+  });
+
+  return response.data;
+}
+
+export async function askAI(message, maxTokens = 256, language = "en") {
+  const response = await api.post("/ai/chat", {
+    message,
+    max_tokens: maxTokens,
+    language,
+  });
+
+  return response.data;
 }

@@ -174,6 +174,10 @@ class DepotResponse(BaseModel):
     gen_status: str
     free_bays: int
     status: str
+    district: str | None = None
+    taluk: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 class FleetPolicyResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -275,9 +279,12 @@ class DetourValidationResponse(BaseModel):
     message: str
 
 
+
 class RecoveryAnalysisRequest(BaseModel):
     shipment_code: str = Field(min_length=1, max_length=50)
+
     disruption_type: Literal[
+        "routine_monitoring",
         "vehicle_breakdown",
         "refrigeration_failure",
         "temperature_rise",
@@ -285,14 +292,53 @@ class RecoveryAnalysisRequest(BaseModel):
         "route_blockage",
         "shipment_delay",
         "depot_unavailable",
-    ]
-    disruption_description: str = Field(min_length=5, max_length=1000)
+    ] = "routine_monitoring"
+
+    disruption_description: str = Field(
+        default="No additional disruption reported.",
+        max_length=1000,
+    )
+
+    language: Literal["en", "hi", "kn", "ta", "te"] = "en"
+    analysis_mode: Literal["situation", "emergency", "simulation"] = "emergency"
+    allow_unsaved_analysis: bool = False
+
+    product: str | None = Field(default=None, max_length=120)
+    product_category: str | None = Field(default=None, max_length=50)
+    vehicle_id: str | None = Field(default=None, max_length=120)
+    driver_name: str | None = Field(default=None, max_length=120)
+    quantity_kg: float | None = Field(default=None, gt=0)
+    origin_district: str | None = Field(default=None, max_length=100)
+    origin_taluk: str | None = Field(default=None, max_length=100)
+    origin_location: str | None = Field(default=None, max_length=200)
+    destination_district: str | None = Field(default=None, max_length=100)
+    destination_taluk: str | None = Field(default=None, max_length=100)
+    destination_location: str | None = Field(default=None, max_length=200)
+
     additional_delay_hours: float = Field(default=0, ge=0, le=48)
+
     simulated_battery_percent: float | None = Field(
         default=None, ge=0, le=100
     )
+
     simulated_temperature_c: float | None = Field(
         default=None, ge=-100, le=100
+    )
+
+    simulated_required_temp_c: float | None = Field(
+        default=None, ge=-100, le=100
+    )
+
+    simulated_fuel_percent: float | None = Field(
+        default=None, ge=0, le=100
+    )
+
+    simulated_refrigeration_status: str | None = Field(
+        default=None, max_length=80
+    )
+
+    simulated_delay_hours: float | None = Field(
+        default=None, ge=0, le=48
     )
 
 
@@ -307,7 +353,15 @@ class RecoveryAnalysisResponse(BaseModel):
     estimated_total_delay_hours: float
     temperature_status: str
     battery_status: str
+    fuel_status: str = "Not recorded"
+    refrigeration_status: str = "Not recorded"
     analysis_status: str
+    uncertainties: list[str] = Field(default_factory=list)
+    blocked_locations: list[str] = Field(default_factory=list)
+    input_provenance: dict[str, str] = Field(default_factory=dict)
+    ai_explanation: str | None = None
+    ai_reference_sources: list[str] = Field(default_factory=list)
+    ai_status: Literal["pending", "generated", "unavailable"] = "pending"
 
 class RecoveryApprovalCreate(BaseModel):
     recommended_action: str = Field(
@@ -382,9 +436,43 @@ class DecisionHistoryResponse(BaseModel):
 class AIChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     max_tokens: int = Field(default=256, ge=32, le=512)
+    language: Literal["en", "hi", "kn", "ta", "te"] = "en"
 
 
 class AIChatResponse(BaseModel):
     response: str
     model: str = "Qwen2.5-1.5B-Instruct"
     provider: str = "local"
+
+
+class VoiceTranscriptionResponse(BaseModel):
+    text: str
+    detected_language: str
+    language_probability: float
+
+
+class RouteRecalculationRequest(BaseModel):
+    blocked_road_start: str = Field(min_length=2, max_length=120)
+    blocked_road_end: str = Field(min_length=2, max_length=120)
+
+
+class RouteRecalculationResponse(BaseModel):
+    shipment_code: str
+    status: Literal[
+        "verified",
+        "unavailable",
+        "avoidance_unverified"
+    ]
+    original_route: list[str] | None = None
+    alternative_route: list[str] | None = None
+    original_distance_km: float | None = None
+    alternative_distance_km: float | None = None
+    detour_distance_km: float | None = None
+    original_duration_minutes: float | None = None
+    alternative_duration_minutes: float | None = None
+    blocked_road_avoided: bool | None = None
+    distance_source: str | None = None
+    traffic_included: bool = False
+    message: str
+    maximum_allowed_detour_km: float | None = None
+    detour_permitted: bool | None = None

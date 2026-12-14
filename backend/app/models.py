@@ -121,6 +121,8 @@ class UserSession(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
     )
+
+
 class Depot(Base):
     __tablename__ = "depots"
 
@@ -134,6 +136,21 @@ class Depot(Base):
     gen_status: Mapped[str] = mapped_column(String(80))
     free_bays: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(30), default="optimal")
+
+    # Structured geographical information
+    district: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    taluk: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    latitude: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )
+    longitude: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )
+
 
 class FleetPolicy(Base):
     __tablename__ = "fleet_policies"
